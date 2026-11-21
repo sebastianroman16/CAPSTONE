@@ -29,13 +29,15 @@ describe("Alta automática de cliente desde una causa",()=>{
     const request=http.expectOne({url:"/api/cases",method:"POST"});
     expect(request.request.body.clientId).toBeUndefined();
     expect(request.request.body.newClientEmail).toBe("ana@example.test");
+    // Valor inventado solo para la prueba; no es una contraseña real.
+    const valorFicticio="valor-ficticio-de-prueba";
     request.flush({
       id:"case-new",reference:"LC-20",version:1,title:"Cobro de honorarios",rit:null,
       clientId:"client-new",clientName:"Ana Cliente",matter:"Civil",court:"Juzgado Civil",
       priority:"Media",status:"Activa",nextDate:null,nextDateLabel:null,createdAt:"2026-11-15",updatedAt:"2026-11-15",
-      onboarding:{clientCreated:true,temporaryPassword:"Lex-temporal-segura!",deliveryStatus:"PENDING"},
+      onboarding:{clientCreated:true,temporaryPassword:valorFicticio,deliveryStatus:"PENDING"},
     });
-    expect(component.onboarding()?.temporaryPassword).toBe("Lex-temporal-segura!");
+    expect(component.onboarding()?.temporaryPassword).toBe(valorFicticio);
     expect(navigate).not.toHaveBeenCalled();
     component.openCreatedCase();
     expect(navigate).toHaveBeenCalledWith(["/causas","case-new"]);
