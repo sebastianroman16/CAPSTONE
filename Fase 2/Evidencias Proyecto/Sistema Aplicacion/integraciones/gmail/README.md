@@ -18,7 +18,7 @@ Es gratis: usa Google Apps Script, que viene con cualquier cuenta de Gmail.
 ## Antes de empezar
 
 - **LEX-CORPUS debe estar accesible desde internet.** Si la aplicación corre solo en tu computador, abre un acceso temporal (paso 6).
-- **El backend debe tener una clave secreta.** En `codigo-fuente/backend/.env` define `INGESTION_WEBHOOK_SECRET` con un texto largo y difícil de adivinar, y reinicia el backend. Ese mismo texto se usa en el paso 3.
+- **El backend debe tener una clave secreta.** En `Fase 2/Evidencias Proyecto/Sistema Aplicacion/backend/.env` define `INGESTION_WEBHOOK_SECRET` con un texto largo y difícil de adivinar, y reinicia el backend. Ese mismo texto se usa en el paso 3.
 - **Cada abogado debe existir en LEX-CORPUS con el mismo correo en que recibe los avisos.** Es la forma en que el sistema sabe de quién es cada aviso. Si hace falta, el abogado lo cambia en **Mi perfil**.
 
 ---

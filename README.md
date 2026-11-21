@@ -1,26 +1,59 @@
-# Portafolio de evidencias — Proyecto APT122
+# LEX-CORPUS — Portafolio de evidencias APT122
 
-Este repositorio reúne los informes, avances y evidencias del proyecto, organizados según las fases indicadas por el profesor.
+LEX-CORPUS es una plataforma web para abogados de las Corporaciones de Asistencia Judicial. Les ayuda a organizar sus causas y a mantener informados a sus clientes. Complementa el sistema oficial de gestión de causas (SAJ) y no lo reemplaza.
 
-## Cómo organizar los archivos
+- **Equipo:** Emerson Jiménez Loaiza, Natanael Labrea y Sebastián González.
+- **Docente:** Luis Bravo.
+- **Tecnologías:** Angular 21, NestJS 11 y PostgreSQL 17.
+- **Metodología:** Scrumban.
 
-Cada fase contiene carpetas para las evidencias individuales y grupales. Usa nombres claros y conserva el formato solicitado por el curso (`.docx`, `.pptx`, `.xlsx`, PDF u otros).
+## Estado al 21 de noviembre de 2026
 
-### Fase 1
+- 34 de 34 historias de usuario implementadas.
+- 313 de 313 pruebas automatizadas aprobadas: 190 de backend y 123 de frontend.
+- Cinco historias necesitan servicios externos para funcionar completas: correo, WhatsApp y Gemini. La aplicación todavía no está publicada en internet.
 
-- `Fase 1/Evidencias Individuales/`: autoevaluación de competencias, diario de reflexión y autoevaluación de la fase.
-- `Fase 1/Evidencias Grupales/`: presentación del proyecto, evaluación formativa, guía de definición del proyecto y planilla de evaluación.
+El detalle está en `Fase 2/Evidencias Proyecto/Documentacion/05_Estado_Implementacion_LEX_CORPUS.docx`.
 
-### Fase 2
+## Mapa del repositorio
 
-- `Fase 2/Evidencias Individuales/`: diario de reflexión de la fase.
-- `Fase 2/Evidencias Grupales/`: guías, planillas de avance y evaluación final, informe final y presentación del proyecto.
-- `Fase 2/Evidencias Proyecto/`: material propio del proyecto, separado en documentación, sistema/aplicación y base de datos.
+```text
+Fase 1/
+├── Evidencias Individuales/   Autoevaluaciones y diarios de reflexión de cada integrante
+├── Evidencias Grupales/       Presentación, formativa, definición del proyecto (1.5) y planilla
+└── Evidencias de proyecto/
+    ├── Documentos de diseño/  Historias, casos de uso, DAS, diagramas y mockups (versión evaluada)
+    └── Gestion de Proyecto/   Plan, acta, estados de avance, conflictos y stakeholders (versión evaluada)
 
-### Fase 3
+Fase 2/
+├── Evidencias Individuales/   Diarios de reflexión de cada integrante
+├── Evidencias Grupales/       Guía 2.4, informe final 2.6, presentación y planilla de avance
+└── Evidencias Proyecto/
+    ├── Documentacion/
+    │   ├── 01 a 03            Plan, casos y resultados de pruebas
+    │   ├── 04                 Metodología Scrumban: backlog, tablero, cortes y reuniones
+    │   ├── 05                 Estado de implementación
+    │   ├── Diseño v2/         Historias y requisitos, casos de uso, DAS, diagramas y mockups
+    │   └── Gestión v2/        Plan del proyecto, estados de avance, conflictos y stakeholders
+    ├── Sistema Aplicacion/    Código fuente: frontend, backend, infraestructura e integraciones
+    └── Base de Datos/         Modelo de datos y migraciones
 
-- `Fase 3/Evidencias Individuales/`: diario de reflexión de la fase.
-- `Fase 3/Evidencias Grupales/`: planilla de evaluación y presentación final del proyecto.
+Fase 3/
+├── Evidencias Individuales/
+└── Evidencias Grupales/
+```
+
+Los documentos de Fase 1 se conservan tal como fueron evaluados. Sus versiones mejoradas están en `Diseño v2` y `Gestión v2`.
+
+## Cómo ejecutar la aplicación
+
+Los pasos están en [`Fase 2/Evidencias Proyecto/Sistema Aplicacion/README.md`](<Fase 2/Evidencias Proyecto/Sistema Aplicacion/README.md>): levantar PostgreSQL, configurar y ejecutar el backend y el frontend, y correr las pruebas.
+
+## Forma de trabajo con Git
+
+- `main` es la rama estable.
+- Los cambios se hacen en una rama aparte y llegan a `main` mediante una solicitud de cambios (pull request) revisada por otro integrante.
+- Cada integrante sube su trabajo desde su propia cuenta, para que su aporte quede registrado.
 
 ## Convención de nombres
 

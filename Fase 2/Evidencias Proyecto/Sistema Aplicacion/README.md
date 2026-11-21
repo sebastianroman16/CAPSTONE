@@ -2,10 +2,10 @@
 
 Esta carpeta contiene la aplicación desarrollada para el proyecto Capstone LEX CORPUS. La solución funciona como una plataforma complementaria para organizar causas jurídicas y consultar información según el rol de cada usuario.
 
-La implementación se divide en tres componentes independientes:
+La implementación se divide en tres componentes independientes, más el script de integración con Gmail. Los comandos de esta guía se escriben desde la raíz del repositorio; las comillas son necesarias porque la ruta tiene espacios.
 
 ```text
-codigo-fuente/
+Sistema Aplicacion/
 ├── frontend/          Aplicación web Angular 21
 ├── backend/           API REST NestJS 11
 ├── infraestructura/   PostgreSQL 17 para desarrollo local
@@ -51,10 +51,10 @@ docker compose version
 
 ## 1. Iniciar PostgreSQL
 
-Desde la raíz de `codigo-fuente`:
+Desde la raíz del repositorio:
 
 ```bash
-cd infraestructura
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/infraestructura"
 cp .env.example .env
 docker compose --env-file .env up -d --wait
 ```
@@ -72,7 +72,7 @@ docker compose --env-file .env ps
 Abre una terminal nueva y entra en el backend:
 
 ```bash
-cd codigo-fuente/backend
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/backend"
 npm ci
 cp .env.example .env
 ```
@@ -104,7 +104,7 @@ La API quedará disponible en `http://localhost:3000/api`. El endpoint `http://l
 Abre otra terminal:
 
 ```bash
-cd codigo-fuente/frontend
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/frontend"
 npm ci
 npm start
 ```
@@ -130,7 +130,7 @@ Las tres cuentas utilizan el valor local definido en `SEED_PASSWORD`. El seed no
 Con PostgreSQL activo y `backend/.env` configurado:
 
 ```bash
-cd codigo-fuente/backend
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/backend"
 npm run build
 npm test
 ```
@@ -140,7 +140,7 @@ Las pruebas crean un esquema temporal, ejecutan las migraciones y eliminan únic
 ### Frontend
 
 ```bash
-cd codigo-fuente/frontend
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/frontend"
 npm run build
 npm test
 ```
@@ -150,7 +150,7 @@ npm test
 Detén los procesos de Angular y NestJS con `Ctrl+C`. Para detener PostgreSQL sin borrar los datos:
 
 ```bash
-cd codigo-fuente/infraestructura
+cd "Fase 2/Evidencias Proyecto/Sistema Aplicacion/infraestructura"
 docker compose --env-file .env stop
 ```
 

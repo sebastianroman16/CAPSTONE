@@ -5,14 +5,14 @@ Define una contraseña exclusivamente local y levanta el servicio:
 ```sh
 read -s POSTGRES_PASSWORD
 export POSTGRES_PASSWORD
-docker compose up -d --wait
+docker compose -f "../Sistema Aplicacion/infraestructura/compose.yaml" up -d --wait
 ```
 
 PostgreSQL 17 queda disponible en `localhost:55432`, con base y usuario `lex_corpus`. `POSTGRES_PASSWORD` es obligatoria y también debe reflejarse en `DATABASE_URL` del backend. Cambiar esa variable después de crear el volumen no modifica la contraseña existente.
 
 El puerto se publica solo en loopback y usa un volumen persistente independiente de otros proyectos. No se ejecutan migraciones automáticamente al arrancar el contenedor.
 
-Fuente de verdad del esquema: `../Sistema Aplicacion/lex-corpus-backend/migrations/`. Ejecuta `npm run db:migrate` desde el backend. Las migraciones se registran en `schema_migrations` y se ejecutan dentro de una transacción. No mantengas copias SQL duplicadas en esta carpeta.
+Fuente de verdad del esquema: `../Sistema Aplicacion/backend/migrations/`. Ejecuta `npm run db:migrate` desde el backend. Las migraciones se registran en `schema_migrations` y se ejecutan dentro de una transacción. No mantengas copias SQL duplicadas en esta carpeta.
 
 ```mermaid
 erDiagram
@@ -31,6 +31,15 @@ erDiagram
   DOCUMENTOS ||--|{ VERSIONES_DOCUMENTO : "versiona"
   CAUSAS ||--o{ SOLICITUDES_DOCUMENTOS : "solicita"
   USUARIOS ||--o{ NOTIFICACIONES : "recibe"
+  USUARIOS ||--o{ TOKENS_RECUPERACION_CONTRASENA : "solicita"
+  USUARIOS ||--o{ BITACORA_AUDITORIA : "genera"
+  CAUSAS ||--o{ COMUNICACIONES_CAUSA : "registra envío"
+  USUARIOS ||--o{ MOVIMIENTOS_INGESTA : "revisa"
+  CAUSAS |o--o{ MOVIMIENTOS_INGESTA : "asocia"
+  CAUSAS ||--o{ REASIGNACIONES_CAUSA : "cambia abogado"
+  USUARIOS ||--o{ CONVERSACIONES_ASISTENTE : "conversa"
+  CONVERSACIONES_ASISTENTE ||--o{ MENSAJES_ASISTENTE : "contiene"
+  BASE_CONOCIMIENTO_ASISTENTE |o--o{ MENSAJES_ASISTENTE : "responde con"
 ```
 
 El diagrama utiliza nombres en español para facilitar su presentación. En las migraciones y en PostgreSQL las tablas conservan sus identificadores técnicos en inglés.
@@ -65,13 +74,28 @@ La migración `006_case_imports.sql` incorpora `case_import_batches`, asociada a
 | `004_domain_hardening.sql` | Cartera de clientes, participantes, documentos, plazos, notificaciones y auditoría. |
 | `005_session_inactivity.sql` | Control servidor de la inactividad de sesiones. |
 | `006_case_imports.sql` | Lotes temporales para importar causas desde Excel. |
+| `007_complete_product_flows.sql` | Comunicaciones con el cliente y bandeja de movimientos por confirmar. |
+| `008_simulated_assistant.sql` | Base de conocimiento, conversaciones y mensajes del asistente Lexi. |
+| `009_document_responses_and_email_ingestion.sql` | Respuestas a solicitudes documentales e idempotencia de los correos entrantes. |
+| `010_administration_and_reassignment.sql` | Cliente compartido entre abogados, administración de cuentas y reasignación de causas. |
+| `011_phase1_completion.sql` | Urgencia y aviso de recordatorios; origen, confianza y validación de formato de las sugerencias. |
+| `012_mockup_details.sql` | Tipo de mensaje, lectura del cliente y línea de tiempo de movimientos confirmados. |
 
-El modelo vigente contiene 15 tablas funcionales, además de `schema_migrations`, utilizada para registrar las migraciones aplicadas.
+El modelo vigente contiene 21 tablas funcionales, además de `schema_migrations`, utilizada para registrar las migraciones aplicadas:
+
+| Área | Tablas |
+|---|---|
+| Usuarios y acceso | `users`, `sessions`, `password_reset_tokens` |
+| Causas y cartera | `cases`, `lawyer_client_assignments`, `case_participants`, `case_status_history`, `case_progress_events`, `case_reassignments`, `case_import_batches` |
+| Agenda y documentos | `case_deadlines`, `documents`, `document_versions`, `document_requests` |
+| Comunicación e ingesta | `case_communications`, `ingestion_items`, `notifications` |
+| Asistente Lexi | `assistant_knowledge`, `assistant_conversations`, `assistant_messages` |
+| Trazabilidad | `audit_log` |
 
 ## Contenido de esta evidencia
 
-- `compose.yaml`: servicio PostgreSQL reproducible para desarrollo y pruebas.
+- Servicio PostgreSQL reproducible para desarrollo y pruebas: `../Sistema Aplicacion/infraestructura/compose.yaml`.
 - `README.md`: arquitectura, relaciones, controles de integridad y procedimiento de ejecución.
-- Migraciones SQL: se mantienen como fuente única en `../Sistema Aplicacion/lex-corpus-backend/migrations/` para evitar copias divergentes.
+- Migraciones SQL: se mantienen como fuente única en `../Sistema Aplicacion/backend/migrations/` para evitar copias divergentes.
 
 Los datos de demostración son ficticios. No se incluyen archivos `.env`, contraseñas de producción, respaldos con información personal ni volúmenes locales de PostgreSQL.
