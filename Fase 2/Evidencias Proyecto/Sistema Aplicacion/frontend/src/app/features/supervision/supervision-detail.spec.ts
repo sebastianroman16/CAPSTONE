@@ -69,6 +69,7 @@ describe("Detalle supervisado: reasignaciones (HU-26)", () => {
     expect(text).toContain("Reasignaciones");
     expect(text).toContain("Natalia Rojas → María Ibáñez");
     expect(text).toContain("Licencia médica de la abogada responsable");
+    http.match((r) => r.url === "/api/notifications").forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -79,6 +80,7 @@ describe("Detalle supervisado: reasignaciones (HU-26)", () => {
     http.expectOne("/api/supervision/cases/case-1").flush({ ...baseCase, reassignments: [] });
     harness.detectChanges();
     expect(harness.routeNativeElement!.textContent).toContain("Esta causa no ha sido reasignada.");
+    http.match((r) => r.url === "/api/notifications").forEach((r) => r.flush([]));
     http.verify();
   });
   // HU-29: el formulario aparece con la causa cargada (antes solo se mostraba si la carga fallaba)
@@ -98,6 +100,7 @@ describe("Detalle supervisado: reasignaciones (HU-26)", () => {
     expect(select).not.toBeNull();
     const options = Array.from(select!.options).map((o) => o.textContent?.trim());
     expect(options).toEqual(["Selecciona un abogado activo", "Bruno Abogado"]);
+    http.match((r) => r.url === "/api/notifications").forEach((r) => r.flush([]));
     http.verify();
   });
 
@@ -126,6 +129,7 @@ describe("Detalle supervisado: reasignaciones (HU-26)", () => {
     http.expectOne("/api/supervision/cases/case-1").flush({ ...baseCase, lawyerId: "lawyer-2", lawyerName: "Bruno Abogado", reassignments: [] });
     harness.detectChanges();
     expect(harness.routeNativeElement!.textContent).toContain("La causa quedó a cargo de Bruno Abogado.");
+    http.match((r) => r.url === "/api/notifications").forEach((r) => r.flush([]));
     http.verify();
   });
 });

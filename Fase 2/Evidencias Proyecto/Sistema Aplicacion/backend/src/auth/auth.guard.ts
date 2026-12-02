@@ -10,7 +10,9 @@ export class AuthGuard implements CanActivate {
   constructor(private readonly auth: AuthService, private readonly reflector: Reflector) {}
   async canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<AuthRequest>();
-    req.user = await this.auth.authenticate(req.cookies?.lex_session);
+    // Solo una lectura marcada como consulta de fondo puede validar la sesión sin renovarla.
+    const background = req.method === "GET" && req.headers["x-background-poll"] === "1";
+    req.user = await this.auth.authenticate(req.cookies?.lex_session, !background);
     const allowed = this.reflector.getAllAndOverride<boolean>(ALLOW_TEMPORARY_PASSWORD, [
       context.getHandler(),
       context.getClass(),

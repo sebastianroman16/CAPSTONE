@@ -537,7 +537,7 @@ export class ProductService implements OnModuleInit, OnModuleDestroy {
     ].join("\n");
     try{
       const base=process.env.GEMINI_API_BASE||"https://generativelanguage.googleapis.com";
-      const res=await fetch(`${base}/v1beta/models/gemini-2.5-flash:generateContent`,{
+      const res=await fetch(`${base}/v1beta/models/${process.env.GEMINI_MODEL||"gemini-3.1-flash-lite"}:generateContent`,{
         method:"POST",
         headers:{"content-type":"application/json","x-goog-api-key":key},
         body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json"}}),

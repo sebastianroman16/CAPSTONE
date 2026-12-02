@@ -1,9 +1,21 @@
-import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
+import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { SessionUser } from "../auth/auth.service";
 import { DatabaseService } from "../database/database.service";
 import { normalizeReference } from "../product/ingestion-rules";
+import { anonymizeForAi } from "../product/anonymize";
 
 const DAILY_LIMIT = 20;
+const OFF_TOPIC = "Lo siento, solo puedo ayudarte con temas judiciales.";
+const LEXI_PROMPT = [
+  "Eres Lexi, la asistente de LEX-CORPUS, una plataforma de gestión de causas para una corporación de asistencia judicial en Chile.",
+  "Respondes SOLO sobre temas jurídicos y judiciales de Chile: plazos, procedimientos, documentos, tribunales, derechos y pasos a seguir.",
+  "Cuenta como tema jurídico cualquier situación de la vida real que pueda terminar en un trámite, reclamo o juicio: accidentes de tránsito, choques, seguros, deudas, contratos, arriendos, trabajo y despidos, familia, pensiones, herencias, delitos, denuncias, consumidores y similares, aunque la persona no use palabras legales.",
+  `Solo si la pregunta es claramente ajena a lo jurídico (recetas, deportes, programación, chistes, clima, entretenimiento), responde exactamente: "${OFF_TOPIC}" y nada más. Ante la duda, responde como tema jurídico.`,
+  "Usa español claro, para una persona que no es abogada. Sé concreto y breve (máximo 180 palabras), con pasos numerados cuando ayude.",
+  "No inventes artículos de ley, números ni plazos exactos: si no estás seguro, di que depende del caso y qué dato lo define.",
+  "Cuando la pregunta sea sobre qué hacer en una situación, da una orientación general y termina con una línea que diga que es orientación general y que debe confirmarlo con su abogado.",
+  "Si te dan los datos de las causas del usuario, úsalos solo si la pregunta se refiere a ellas. Nunca reveles notas internas ni datos de otras personas.",
+].join(" ");
 const normalize = (value: string) =>
   value
     .normalize("NFD")
@@ -46,6 +58,18 @@ function similar(a: string, b: string) {
   return difference <= allowed ? 1 - difference / Math.max(a.length, b.length) : 0;
 }
 
+/** Materia probable de una consulta, por palabras clave. Devuelve null si no hay señal clara (no se recomienda a nadie). */
+export function detectMatter(message: string): "Familia" | "Laboral" | "Civil" | "Penal" | null {
+  const value = normalize(message);
+  const rules: Array<[RegExp, "Familia" | "Laboral" | "Civil" | "Penal"]> = [
+    [/\b(robo|robaron|hurto|estafa|estafaron|denuncia|denunciar|querella|delito|amenaza|amenazas|lesiones|agresion|fiscalia|formalizacion|violencia)\b/, "Penal"],
+    [/\b(despid\w*|finiquito|empleador|jefe|sueldo|remuneracion\w*|horas extra|contrato de trabajo|trabajador|laboral|licencia|cotizaciones|accidente del trabajo)\b/, "Laboral"],
+    [/\b(pension|alimentos|divorcio|nulidad|tuicia|cuidado personal|visitas|relacion directa|regimen comunicacional|violencia intrafamiliar|hijos|hijo|custodia|matrimonio|separacion|compensacion economica)\b/, "Familia"],
+    [/\b(choque|choc\w*|accidente|seguro|deuda|cobro|arriendo|arrendador|arrendatario|contrato|herencia|herederos|posesion efectiva|terreno|vecino|indemnizacion|banco|prescripcion|civil|demanda)\b/, "Civil"],
+  ];
+  return rules.find(([pattern]) => pattern.test(value))?.[1] ?? null;
+}
+
 type CaseRow = {
   reference: string; rit: string | null; title: string; matter: string; court: string;
   priority: string; status: string; nextDate: string | null; nextDateLabel: string | null;
@@ -54,6 +78,7 @@ type CaseRow = {
 
 @Injectable()
 export class AssistantService {
+  private readonly log = new Logger(AssistantService.name);
   constructor(private db: DatabaseService) {}
 
   private async conversation(user: SessionUser, force = false) {
@@ -158,15 +183,59 @@ export class AssistantService {
     return { answer: this.describeCase(scored[0].item, message, user), confidence: scored[0].score };
   }
 
-  private legalAdviceAnswer(message: string) {
-    const value = normalize(message);
-    const asksForDecision = /\b(debo|conviene|recomienda|recomiendas|estrategia|demandar|demandarlo|apelar|denunciar|ganar|probabilidad|pronostico)\b/.test(value);
-    const legalContext = /\b(legal|juridic|juicio|causa|caso|demanda|tribunal|abogado|querella|recurso|pension|despido)\b/.test(value);
-    if (!asksForDecision || !legalContext) return null;
-    return {
-      answer: "No puedo recomendar una estrategia, predecir el resultado ni indicarte si debes demandar, apelar o realizar otra acción jurídica. Puedo mostrar datos registrados en LEX-CORPUS, pero esa decisión debe revisarla el abogado responsable.",
-      confidence: 1,
-    };
+  /** Sin clave de Gemini (o si falla) devuelve null y Lexi responde como antes con su banco de respuestas. */
+  private async askModel(message: string, user: SessionUser): Promise<string | null> {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) return null;
+    // Solo datos que el usuario ya puede ver; nunca notas internas.
+    const cases = (await this.accessibleCases(user)).slice(0, 8).map((c) =>
+      `${c.reference}${c.rit ? ` (RIT ${c.rit})` : ""}: ${c.title}; ${c.matter}; ${c.status}; próxima fecha ${c.nextDate ?? "sin fecha"}${c.nextDateLabel ? ` (${c.nextDateLabel})` : ""}`,
+    );
+    const context = cases.length ? `Causas visibles para este usuario:\n${cases.join("\n")}` : "El usuario no tiene causas registradas.";
+    const base = process.env.GEMINI_API_BASE || "https://generativelanguage.googleapis.com";
+    const body = JSON.stringify({
+      systemInstruction: { parts: [{ text: `${LEXI_PROMPT}\nRol del usuario: ${user.role === "CLIENT" ? "cliente" : user.role === "LAWYER" ? "abogado" : "coordinador"}.` }] },
+      contents: [{ role: "user", parts: [{ text: anonymizeForAi(`${context}\n\nPregunta: ${message}`).slice(0, 6000) }] }],
+      generationConfig: { maxOutputTokens: 700, temperature: 0.3 },
+    });
+    // Un segundo intento absorbe la lentitud puntual de la API (timeout, 429 o 5xx); un 4xx real no se repite.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const res = await fetch(`${base}/v1beta/models/${process.env.GEMINI_MODEL || "gemini-3.1-flash-lite"}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": key },
+          body,
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!res.ok) {
+          this.log.warn(`Gemini respondió HTTP ${res.status} (intento ${attempt}): ${(await res.text()).slice(0, 200)}`);
+          if (res.status === 429 || res.status >= 500) continue;
+          return null;
+        }
+        const data: any = await res.json();
+        const candidate = data.candidates?.[0];
+        const text = (candidate?.content?.parts ?? []).map((part: any) => part?.text ?? "").join("").trim();
+        if (text) return text.slice(0, 4000);
+        this.log.warn(`Gemini no devolvió texto (finishReason=${candidate?.finishReason ?? "sin candidato"}, bloqueo=${data.promptFeedback?.blockReason ?? "no"})`);
+        return null;
+      } catch (error: any) {
+        this.log.warn(`No se pudo consultar a Gemini (intento ${attempt}): ${error?.name ?? "error"} ${error?.message ?? ""}`.slice(0, 220));
+      }
+    }
+    return null;
+  }
+
+  /** Abogado activo de la firma con más causas de esa materia. Es una sugerencia por volumen, no una asignación. */
+  private async recommendLawyer(matter: string) {
+    const row = (await this.db.query(
+      `SELECT u.name,u.office,u.phone,count(*)::int AS "cases"
+       FROM users u JOIN cases c ON c.lawyer_id=u.id
+       WHERE u.role='LAWYER' AND u.active=true AND c.matter=$1
+       GROUP BY u.id,u.name,u.office,u.phone
+       ORDER BY count(*) DESC,(u.phone IS NOT NULL AND u.office IS NOT NULL) DESC,u.name LIMIT 1`,
+      [matter],
+    )).rows[0];
+    return row ? { name: row.name as string, office: row.office as string | null, phone: row.phone as string | null, matter, cases: row.cases as number } : null;
   }
 
   private privacyAnswer(message: string) {
@@ -184,7 +253,7 @@ export class AssistantService {
     const used = await this.used(user);
     if (used >= DAILY_LIMIT) throw new HttpException(`Alcanzaste el límite diario de ${DAILY_LIMIT} preguntas. Intenta nuevamente mañana.`, HttpStatus.TOO_MANY_REQUESTS);
     const conversationId = await this.conversation(user);
-    const dynamic = this.privacyAnswer(message) || this.legalAdviceAnswer(message) || await this.caseAnswer(message, user);
+    const dynamic = this.privacyAnswer(message) || await this.caseAnswer(message, user);
     const knowledge = dynamic ? [] : (await this.db.query(
       `SELECT id,intent,question,answer,keywords,audience FROM assistant_knowledge WHERE active=true AND audience IN ('ALL',$1)`,
       [user.role],
@@ -204,8 +273,13 @@ export class AssistantService {
     const best = scored[0];
     const matched = best && best.score >= 0.34 ? best : null;
     const suggestions = scored.slice(0, 3).map((result: any) => result.item.question);
-    const answer = dynamic ? dynamic.answer : matched ? matched.item.answer : `No encontré una respuesta suficientemente segura para esa pregunta. Puedes probar con: ${suggestions.map((suggestion: string) => `“${suggestion}”`).join(", ")}. Si la consulta es jurídica, contacta al abogado responsable.`;
-    const confidence = dynamic?.confidence || matched?.score || 0;
+    // Lo que el banco no resuelve con seguridad va al modelo; si no hay clave o falla, queda el mensaje de siempre.
+    const modelAnswer = dynamic || matched ? null : await this.askModel(message, user);
+    const answer = dynamic ? dynamic.answer : matched ? matched.item.answer : modelAnswer ?? `No encontré una respuesta suficientemente segura para esa pregunta. Puedes probar con: ${suggestions.map((suggestion: string) => `“${suggestion}”`).join(", ")}. Si la consulta es jurídica, contacta al abogado responsable.`;
+    const confidence = dynamic?.confidence || matched?.score || (modelAnswer ? 0.5 : 0);
+    // Solo se recomienda abogado cuando respondió el modelo y la consulta es jurídica de una materia reconocible.
+    const matter = modelAnswer && modelAnswer !== OFF_TOPIC ? detectMatter(message) : null;
+    const recommendation = matter ? await this.recommendLawyer(matter) : null;
 
     const client = await this.db.pool.connect();
     try {
@@ -218,7 +292,7 @@ export class AssistantService {
       )).rows[0];
       await client.query("UPDATE assistant_conversations SET updated_at=now() WHERE id=$1", [conversationId]);
       await client.query("COMMIT");
-      return { ...saved, conversationId, matched: Boolean(dynamic || matched), suggestions, quota: { limit: DAILY_LIMIT, used: used + 1, remaining: DAILY_LIMIT - used - 1 } };
+      return { ...saved, conversationId, matched: Boolean(dynamic || matched || modelAnswer), recommendation, suggestions, quota: { limit: DAILY_LIMIT, used: used + 1, remaining: DAILY_LIMIT - used - 1 } };
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

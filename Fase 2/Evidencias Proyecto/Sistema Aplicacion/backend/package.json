@@ -8,6 +8,7 @@
     "build": "nest build",
     "db:migrate": "node scripts/migrate.mjs",
     "db:seed": "node scripts/seed.mjs",
+    "db:seed:demo": "node scripts/seed-demo.mjs",
     "test": "npm run build && node --test test/*.test.mjs"
   },
   "engines": {

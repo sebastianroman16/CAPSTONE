@@ -1,5 +1,6 @@
 import { DatePipe } from "@angular/common";
-import { Component, inject, signal } from "@angular/core";
+import { Component, effect, inject, signal } from "@angular/core";
+import { LivePoll } from "../../core/live-poll.service";
 import { RouterLink } from "@angular/router";
 import { errorMessage } from "../../core/auth.service";
 import { AppNotification } from "../../core/models";
@@ -17,7 +18,24 @@ export class Notifications{
   readonly error=signal("");
   readonly loading=signal(false);
   readonly hasMore=signal(false);
-  constructor(){this.load();}
+  private live=inject(LivePoll);
+  private seenTick=this.live.tick();
+  constructor(){
+    this.load();
+    // Cada latido trae la primera página y suma solo lo nuevo, sin perder lo ya cargado.
+    effect(()=>{
+      const tick=this.live.tick();
+      if(tick===this.seenTick)return;
+      this.seenTick=tick;
+      this.api.pollNotifications(NOTIFICATIONS_PAGE_SIZE).subscribe({
+        next:page=>this.items.update(list=>{
+          const fresh=page.filter(n=>!list.some(existing=>existing.id===n.id));
+          return fresh.length?[...fresh,...list]:list;
+        }),
+        error:()=>{},
+      });
+    });
+  }
   load(){this.items.set([]);this.fetch();}
   loadMore(){const last=this.items().at(-1);if(last&&!this.loading())this.fetch(last);}
   private fetch(after?:AppNotification){

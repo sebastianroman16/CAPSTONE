@@ -1,5 +1,6 @@
 import { inject, Injectable } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
+import { backgroundContext } from "./live-poll.service";
 import { AppNotification, CaseDocument, Communication, CommunicationCategory, Deadline, DocumentRequest, IngestionItem, IngestionReview, PendingItem, ProfileSummary, TimelineEvent, User } from "./models";
 @Injectable({providedIn:"root"})
 export class ProductService{
@@ -18,6 +19,9 @@ export class ProductService{
   requests(){return this.http.get<DocumentRequest[]>("/api/document-requests");}
   requestDocument(caseId:string,data:object){return this.http.post(`/api/cases/${caseId}/document-requests`,data);}
   notifications(limit:number,after?:AppNotification){const params:Record<string,string>={limit:String(limit)};if(after){params["before"]=after.createdAt;params["beforeId"]=after.id;}return this.http.get<AppNotification[]>("/api/notifications",{params});}
+  /** Primera página de notificaciones como consulta de fondo: no renueva la sesión por inactividad. */
+  pollNotifications(limit:number){return this.http.get<AppNotification[]>("/api/notifications",{params:{limit:String(limit)},context:backgroundContext()});}
+  pollCommunications(caseId:string){return this.http.get<Communication[]>(`/api/cases/${caseId}/communications`,{context:backgroundContext()});}
   readNotification(id:string){return this.http.patch<{id:string;readAt:string}>(`/api/notifications/${id}/read`,{});}
   ingestion(){return this.http.get<IngestionItem[]>("/api/ingestion");}
   ingestText(data:object){return this.http.post("/api/ingestion/text",data);}

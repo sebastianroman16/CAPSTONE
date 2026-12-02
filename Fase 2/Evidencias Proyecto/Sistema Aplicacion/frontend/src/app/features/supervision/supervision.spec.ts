@@ -33,6 +33,8 @@ describe("Navegación real de supervisión", () => {
     });
     const http = TestBed.inject(HttpTestingController);
     const harness = await RouterTestingHarness.create("/supervision");
+    // La insignia de notificaciones del shell consulta al montarse.
+    http.match((r) => r.url === "/api/notifications").forEach((r) => r.flush([]));
     http
       .expectOne((r) => r.url === "/api/supervision")
       .flush({

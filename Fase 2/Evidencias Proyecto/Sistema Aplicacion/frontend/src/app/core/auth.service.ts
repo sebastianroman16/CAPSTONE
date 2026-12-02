@@ -6,6 +6,7 @@ import {
 } from "@angular/common/http";
 import { CanActivateFn, Router } from "@angular/router";
 import { catchError, firstValueFrom, tap, throwError } from "rxjs";
+import { BACKGROUND_POLL } from "./live-poll.service";
 import { User } from "./models";
 @Injectable({ providedIn: "root" })
 export class AuthService {
@@ -74,7 +75,9 @@ export const caseAccess: CanActivateFn = () =>
 export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService),
     router = inject(Router);
-  return next(req).pipe(
+  // Las consultas de fondo (sondeo) validan la sesión sin renovarla, para que la inactividad siga expirándola.
+  const outgoing = req.context.get(BACKGROUND_POLL) ? req.clone({ setHeaders: { "X-Background-Poll": "1" } }) : req;
+  return next(outgoing).pipe(
     catchError((error: HttpErrorResponse) => {
       if (error.status === 401 && !req.url.endsWith("/auth/login")) {
         auth.user.set(null);

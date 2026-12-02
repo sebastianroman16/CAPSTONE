@@ -196,7 +196,8 @@ export interface DocumentRequest { id:string;caseId:string;reference:string;titl
 export interface AppNotification { id:string;caseId:string|null;type:string;title:string;body:string;channel:string;deliveryStatus:string;readAt:string|null;createdAt:string; }
 export interface IngestionItem { id:string;caseId:string|null;caseReference:string|null;clientName?:string|null;sourceText?:string;sourceTruncated?:boolean;sourceType:string;sourceName:string;detectedReference:string|null;detectedDate:string|null;detectedTime:string|null;detectedCourt:string|null;movementType:string;suggestedSummary:string;correctedSummary:string|null;status:string;suggestionSource:"IA"|"REGLAS";confidence:"ALTA"|"MEDIA"|"BAJA";formatRecognized:boolean;missingFields:string[];edited:boolean;createdAt:string;reviewedAt:string|null; }
 export interface IngestionReview { status:"CONFIRMED"|"REJECTED";summary?:string;caseId?:string;movementType?:string;detectedDate?:string|null;detectedTime?:string|null;court?:string|null; }
-export interface AssistantMessage { id?:number;role:"USER"|"ASSISTANT";content:string;confidence?:number;createdAt?:string; }
+export interface LawyerRecommendation { name:string;office:string|null;phone:string|null;matter:string;cases:number; }
+export interface AssistantMessage { id?:number;role:"USER"|"ASSISTANT";content:string;confidence?:number;createdAt?:string;recommendation?:LawyerRecommendation|null; }
 export interface AssistantSession { conversationId:string;messages:AssistantMessage[];quota:{limit:number;used:number;remaining:number}; }
 export interface ManagedUser { id:string;name:string;email:string;phone:string|null;role:string;active:boolean;office:string|null;lastLoginAt:string|null;createdAt:string;caseCount:number; }
 export interface AuditEntry { id:number;entityType:string;entityId:string;entityLabel:string|null;action:string;occurredAt:string;actorName:string|null; }

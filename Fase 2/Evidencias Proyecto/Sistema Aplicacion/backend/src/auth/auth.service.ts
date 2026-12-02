@@ -61,19 +61,19 @@ export class AuthService {
     );
     return { token, user: this.publicUser(user) };
   }
-  async authenticate(token?: string): Promise<SessionUser> {
+  /** renew=false valida la sesión sin estirarla: una consulta de fondo no debe impedir que expire por inactividad. */
+  async authenticate(token?: string, renew = true): Promise<SessionUser> {
     if (!token || !/^[a-f0-9]{64}$/.test(token))
       throw new UnauthorizedException();
     // La validación y la renovación de actividad ocurren en una sola sentencia:
     // una petición tardía no puede revivir una sesión que ya quedó inactiva.
     const { rows } = await this.db.query(
-      `UPDATE sessions s SET last_seen_at=now()
-       FROM users u
+      `${renew ? "UPDATE sessions s SET last_seen_at=now() FROM users u" : "SELECT u.* FROM sessions s, users u"}
        WHERE s.user_id=u.id AND s.token_hash=$1
          AND s.expires_at>now() AND s.revoked_at IS NULL AND u.active=true
          AND COALESCE(s.last_seen_at,s.created_at) >=
              now() - ($2 * interval '1 second')
-       RETURNING u.*`,
+       ${renew ? "RETURNING u.*" : ""}`,
       [digest(token), SESSION_IDLE_SECONDS],
     );
     if (!rows[0])

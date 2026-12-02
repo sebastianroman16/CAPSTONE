@@ -15,9 +15,10 @@ import {
 import { AuthService, errorMessage } from "../core/auth.service";
 import { UnsavedChangesService } from "../core/unsaved-changes.service";
 import { AssistantWidget } from "./assistant-widget";
+import { UnreadBadge } from "./unread-badge";
 @Component({
   selector: "app-shell",
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, AssistantWidget],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AssistantWidget, UnreadBadge],
   template: ` <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <div class="shell" [class.client-shell]="!auth.isLawyer() && !auth.isSupervisor()">
       @if (auth.isLawyer() || auth.isSupervisor()) {
@@ -79,7 +80,7 @@ import { AssistantWidget } from "./assistant-widget";
             <a class="side-link" routerLink="/agenda" routerLinkActive="active" (click)="menuOpen.set(false)">Agenda y pendientes</a>
             <a class="side-link" routerLink="/ingesta" routerLinkActive="active" (click)="menuOpen.set(false)">Bandeja de movimientos</a>
           }
-          <a class="side-link" routerLink="/notificaciones" routerLinkActive="active" (click)="menuOpen.set(false)">Notificaciones</a>
+          <a class="side-link" routerLink="/notificaciones" routerLinkActive="active" (click)="menuOpen.set(false)">Notificaciones<app-unread-badge /></a>
         </nav>
         <div class="sidebar-foot">
           <a
@@ -122,7 +123,7 @@ import { AssistantWidget } from "./assistant-widget";
           <nav class="client-nav" aria-label="Navegación del cliente">
             <a routerLink="/causas" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Mis causas</a>
             <a routerLink="/perfil" routerLinkActive="active">Mi perfil</a>
-            <a routerLink="/notificaciones" routerLinkActive="active">Notificaciones</a>
+            <a routerLink="/notificaciones" routerLinkActive="active">Notificaciones<app-unread-badge /></a>
           </nav>
           <details class="client-account">
             <summary>
